@@ -181,7 +181,8 @@ def _asignar_fecha(bloque: Bloque, valor, anio: int) -> None:
 
 def _cantidad_y_nombre(valor_cantidad, nombre: str) -> tuple[int, str]:
     cantidad = parse_cantidad(valor_cantidad)
-    match = re.match(r'^\s*(\d{1,2})\s*(?:x\s*)?(?=[^\d\s])', nombre, flags=re.IGNORECASE)
+    # Acepta "3 Palitos", "3x Palitos", "x3 Palitos", "*3 Palitos" (x manuscrita).
+    match = re.match(r'^\s*(?:[x×*]\s*)?(\d{1,2})\s*(?:[x×]\s*)?(?=[^\d\s])', nombre, flags=re.IGNORECASE)
     if match:
         nombre = nombre[match.end():].strip()
         cantidad = cantidad or int(match.group(1))

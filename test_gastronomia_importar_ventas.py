@@ -77,6 +77,18 @@ def test_lector_detecta_hojas_bloques_y_fechas(tmp_path):
     assert sin_detalle == []
 
 
+def test_cantidad_escrita_en_el_nombre():
+    from gastronomia.services.importacion.excel_lector import _cantidad_y_nombre
+
+    assert _cantidad_y_nombre(None, 'x10 Palitos') == (10, 'Palitos')
+    assert _cantidad_y_nombre(None, 'X3 Palas grandes') == (3, 'Palas grandes')
+    assert _cantidad_y_nombre(None, '*2 Bitch dobles') == (2, 'Bitch dobles')
+    assert _cantidad_y_nombre(None, '5x Palitos') == (5, 'Palitos')
+    assert _cantidad_y_nombre(None, '4 Palitos') == (4, 'Palitos')
+    assert _cantidad_y_nombre('x2', 'Flynn Normal') == (2, 'Flynn Normal')
+    assert _cantidad_y_nombre(None, 'Hank Normal') == (1, 'Hank Normal')
+
+
 def test_agrupa_formas_de_escribir_en_productos():
     filas = [
         {'nombre': 'flye dobke', 'cantidad': 1, 'monto': 35000},
