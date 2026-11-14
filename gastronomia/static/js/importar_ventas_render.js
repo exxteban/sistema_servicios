@@ -127,7 +127,8 @@
         ? '<span class="text-xs font-semibold text-gray-400">Deshecha</span>'
         : `<div class="flex justify-end gap-2">
             <button type="button" data-ver-ventas="${imp.id_importacion}" class="rounded-lg border border-violet-200 px-3 py-1 text-xs font-bold text-violet-700 hover:bg-violet-50 dark:border-violet-500/40 dark:text-violet-300">Ver ventas</button>
-            <button type="button" data-revertir="${imp.id_importacion}" class="rounded-lg border border-rose-200 px-3 py-1 text-xs font-bold text-rose-700 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-300">Deshacer</button></div>`;
+            <button type="button" data-revertir="${imp.id_importacion}" data-pedidos="${fmt.format(imp.pedidos)}"
+              data-total="${esc(dinero(imp.total))}" data-periodo="${esc(`${fechaLegible(imp.fecha_desde)} al ${fechaLegible(imp.fecha_hasta)}`)}" class="rounded-lg border border-rose-200 px-3 py-1 text-xs font-bold text-rose-700 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-300">Deshacer</button></div>`;
       return `<tr class="${deshecha ? 'opacity-60' : ''}">
         <td class="px-2 py-2">#${imp.id_importacion}</td><td class="px-2 py-2">${esc(imp.nombre_archivo || '')}</td>
         <td class="px-2 py-2">${fechaLegible(imp.fecha_desde)} - ${fechaLegible(imp.fecha_hasta)}</td>
