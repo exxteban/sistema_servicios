@@ -178,9 +178,31 @@
     });
   }
 
+  // Deshacer borra de verdad: se pide escribir BORRAR para que no se haga por un clic distraido.
+  function confirmarBorrado(boton) {
+    const {revertir: id, pedidos, total, periodo} = boton.dataset;
+    const aviso = [
+      `ATENCION: deshacer la importacion #${id} BORRA DEFINITIVAMENTE todo lo que cargo:`,
+      `- ${pedidos} ventas por ${total} (${periodo})`,
+      '- sus pagos, movimientos de caja y cajas historicas',
+      '',
+      'Desaparecen del historial de ventas, reportes y caja. No se puede recuperar:',
+      'para volver a tenerlas hay que importar el Excel de nuevo.',
+      '',
+      'Escribi BORRAR para confirmar.',
+    ].join('\n');
+    const respuesta = window.prompt(aviso, '');
+    if (respuesta === null) return false;
+    if (respuesta.trim().toUpperCase() !== 'BORRAR') {
+      alerta('No se deshizo la importacion: para confirmar hay que escribir BORRAR.');
+      return false;
+    }
+    return true;
+  }
+
   async function revertir(boton) {
     const id = boton.dataset.revertir;
-    if (boton.disabled || !window.confirm(`Deshacer la importacion #${id}? Se borran sus ventas y cajas historicas.`)) return;
+    if (boton.disabled || !confirmarBorrado(boton)) return;
     boton.disabled = true;
     boton.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Deshaciendo...';
     try {
