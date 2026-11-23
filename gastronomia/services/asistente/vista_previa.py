@@ -111,6 +111,7 @@ def cambiar_estado_plato(cliente_id: int, args: dict, p: Pendientes) -> list[str
         _cambio('visible en menu', _si_no(plato.visible), _si_no(args['visible'])) if 'visible' in args else None,
         _cambio('publicado en tienda', _si_no(plato.publicado_tienda), _si_no(args['publicado_tienda'])) if 'publicado_tienda' in args else None,
         _cambio('costo extra', dinero(plato.costo_extra), dinero(args['costo_extra'])) if 'costo_extra' in args else None,
+        _cambio('costo manual', dinero(plato.costo_manual) if plato.costo_manual is not None else 'sin cargar', dinero(args['costo_manual'])) if 'costo_manual' in args else None,
     ) if c]
     return [f"Plato '{plato.nombre}': " + ('; '.join(cambios) if cambios else 'sin cambios')]
 

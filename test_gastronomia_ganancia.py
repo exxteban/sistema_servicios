@@ -132,6 +132,43 @@ def test_ganancia_estimada_por_dia_resta_costo_y_gastos():
     assert pizza['ganancia'] == 56000
 
 
+def test_costo_manual_reemplaza_receta_y_extra_sin_sumarse():
+    app = create_app('testing')
+    client = app.test_client()
+    cliente_id, pizza_id, bebida_id = _crear_productos(app, 'Resto Manual', 'resto_manual')
+    _crear_insumo_receta(app, cliente_id, pizza_id, nombre='Muzza Manual', stock=10, cantidad=1, precio_compra=10000)
+    with app.app_context():
+        pizza = db.session.get(GastronomiaProducto, pizza_id)
+        pizza.costo_extra = 2000
+        db.session.commit()
+    _loguear(client, app, 'resto_manual')
+    _abrir_caja(app, 'resto_manual')
+    csrf = _csrf(client.get('/gastronomia/caja').get_data(as_text=True))
+    headers = {'X-CSRFToken': csrf}
+    url = f'/api/gastronomia/stock/productos/{pizza_id}/costo-manual'
+
+    costo = client.put(url, json={'monto': 15000}, headers=headers).get_json()['costo']
+    assert costo['usa_costo_manual'] is True
+    assert costo['costo_manual'] == 15000
+    assert costo['costo_total'] == 15000
+    assert costo['ganancia'] == 25000
+
+    resp = client.put(f'/api/gastronomia/stock/productos/{bebida_id}/costo-manual', json={'monto': 3000}, headers=headers)
+    assert resp.get_json()['costo']['costo_total'] == 3000
+    assert client.put(url, json={'monto': -5}, headers=headers).status_code == 400
+
+    _pedido_cobrado(client, csrf, [{'producto_id': pizza_id, 'cantidad': 2}, {'producto_id': bebida_id, 'cantidad': 1}])
+    hoy = date.today().isoformat()
+    totales = client.get('/api/gastronomia/reportes/ganancia', query_string={'desde': hoy, 'hasta': hoy}).get_json()['ganancia']['totales']
+    assert totales['costo'] == 33000
+    assert totales['unidades_sin_costo'] == 0
+
+    costo = client.put(url, json={'monto': None}, headers=headers).get_json()['costo']
+    assert costo['usa_costo_manual'] is False
+    assert costo['costo_manual'] is None
+    assert costo['costo_total'] == 12000
+
+
 def test_precios_insumos_lista_solo_los_usados_en_recetas():
     app = create_app('testing')
     client = app.test_client()

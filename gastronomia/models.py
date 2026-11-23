@@ -2,6 +2,7 @@
 from datetime import datetime
 
 from app import db
+from gastronomia.costo_models import ProductoCostoManualMixin
 from gastronomia.config_flags import PasteleriaFlagsMixin, PasteleriaParametrosMixin
 from gastronomia.encargo_models import PedidoEncargoMixin, PedidoItemEncargoMixin
 from gastronomia.peso_models import PedidoItemPesoMixin, ProductoPesoMixin
@@ -80,7 +81,7 @@ class GastronomiaCategoria(db.Model):
         return data
 
 
-class GastronomiaProducto(ProductoPesoMixin, db.Model):
+class GastronomiaProducto(ProductoPesoMixin, ProductoCostoManualMixin, db.Model):
     __tablename__ = 'gastronomia_productos'
 
     id_producto = db.Column(db.Integer, primary_key=True)
@@ -129,6 +130,7 @@ class GastronomiaProducto(ProductoPesoMixin, db.Model):
             'activo': bool(self.activo),
             'orden': int(self.orden or 0),
             **self.datos_peso(),
+            **self.datos_costo_manual(),
         }
         from app.services.tienda_promociones import (
             attach_gastronomia_promotion_to_product_data,

@@ -7,6 +7,7 @@ from gastronomia.services.costos_service import (
     aplicar_costo_extra_categoria,
     costo_plato,
     guardar_costo_extra,
+    guardar_costo_manual,
     guardar_precio_compra_insumo,
     insumos_en_recetas,
     resumen_costos_platos,
@@ -204,6 +205,20 @@ def actualizar_costo_extra(producto_id):
     except ValueError as exc:
         return jsonify({'error': 'validation_error', 'mensaje': str(exc)}), 400
     return jsonify({'ok': True, 'costo': costo, 'actualizados': actualizados})
+
+
+@gastronomia_stock_api_bp.route('/stock/productos/<int:producto_id>/costo-manual', methods=['PUT'])
+@login_required
+@requiere_permiso_gastronomia(PERMISO_MENU)
+def actualizar_costo_manual(producto_id):
+    cliente_id, error = _cliente_o_error()
+    if error:
+        return error
+    try:
+        costo = guardar_costo_manual(cliente_id, producto_id, _payload().get('monto'))
+    except ValueError as exc:
+        return jsonify({'error': 'validation_error', 'mensaje': str(exc)}), 400
+    return jsonify({'ok': True, 'costo': costo})
 
 
 @gastronomia_stock_api_bp.route('/stock/costos/resumen', methods=['GET'])

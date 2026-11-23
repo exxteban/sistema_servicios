@@ -70,15 +70,26 @@
         </span>
       </div>
     `).join('') || '<p class="text-xs font-semibold text-gray-500">Sin insumos en la receta: el costo es solo el extra.</p>';
-    const warning = cost.insumos_sin_precio
+    const manual = Boolean(cost.usa_costo_manual);
+    const warning = !manual && cost.insumos_sin_precio
       ? `<p class="mt-2 text-xs font-bold text-red-600">${cost.insumos_sin_precio} insumo(s) sin costo cargado. Completalos en la pestana "Precios de ingredientes".</p>`
       : '';
     panel.innerHTML = `
       <h4 class="text-sm font-bold text-gray-900 dark:text-white">Costo y ganancia por plato</h4>
       <p class="mt-1 text-xs font-semibold text-gray-500">Precio de compra de cada insumo (carne por kilo, salsas por litro, pan por unidad). Se guarda al salir del campo.</p>
-      <div class="mt-3 space-y-2">${rows}</div>
+      <div class="mt-3 rounded-lg border ${manual ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950/40' : 'border-gray-200 dark:border-gray-700'} p-3">
+        <div class="grid grid-cols-[1fr_auto] items-center gap-2 text-sm">
+          <span><strong>Costo manual por unidad</strong> <span class="block text-xs text-gray-500">Si lo cargas, reemplaza a la receta y al extra (no se suman). Vacio = calcula por receta.</span></span>
+          <span class="flex items-center gap-2">
+            <input id="stock-cost-manual" type="number" min="0" step="1" value="${manual ? Math.round(cost.costo_manual) : ''}" placeholder="Sin cargar" aria-label="Costo manual por unidad" class="${inputClass}">
+            <button id="stock-cost-manual-save" type="button" class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-bold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200">Guardar</button>
+          </span>
+        </div>
+        ${manual ? '<p class="mt-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">Usando costo manual: la receta y el extra de abajo no cuentan para la ganancia.</p>' : ''}
+      </div>
+      <div class="mt-3 space-y-2 ${manual ? 'opacity-50' : ''}">${rows}</div>
       ${warning}
-      <div class="mt-3 border-t border-gray-100 pt-3 dark:border-gray-700">
+      <div class="mt-3 border-t border-gray-100 pt-3 dark:border-gray-700 ${manual ? 'opacity-50' : ''}">
         <div class="grid grid-cols-[1fr_auto] items-center gap-2 text-sm">
           <span><strong>Extra fijo</strong> <span class="text-xs text-gray-500">(verduras, salsas, aceite)</span></span>
           <span class="flex items-center gap-2">
@@ -133,15 +144,30 @@
     await refresh();
   };
 
+  const saveManual = async () => {
+    const value = scope.querySelector('#stock-cost-manual')?.value ?? '';
+    await apiJson(`/api/gastronomia/stock/productos/${recipeProduct.value}/costo-manual`, {
+      method: 'PUT',
+      body: {monto: String(value).trim() === '' ? null : Number(value)},
+    });
+    showAlert(String(value).trim() === '' ? 'Costo manual quitado: se calcula por receta.' : 'Costo manual guardado.');
+    await refresh();
+  };
+
   panel?.addEventListener('change', (event) => {
     const input = event.target.closest('[data-cost-insumo]');
     if (input) savePurchasePrice(input).catch((error) => showAlert(error.message, false));
   });
   panel?.addEventListener('click', (event) => {
     if (event.target.closest('#stock-cost-extra-save')) saveExtra().catch((error) => showAlert(error.message, false));
+    if (event.target.closest('#stock-cost-manual-save')) saveManual().catch((error) => showAlert(error.message, false));
   });
   panel?.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return;
+    if (event.target.id === 'stock-cost-manual') {
+      event.preventDefault();
+      saveManual().catch((error) => showAlert(error.message, false));
+    }
     if (event.target.id === 'stock-cost-extra') {
       event.preventDefault();
       saveExtra().catch((error) => showAlert(error.message, false));

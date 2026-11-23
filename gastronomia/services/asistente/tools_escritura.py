@@ -7,7 +7,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from app import db
 from app.models.producto import Categoria, Producto
 from gastronomia.services.asistente import combinar, resolver
-from gastronomia.services.costos_service import guardar_costo_extra, guardar_precio_compra_insumo
+from gastronomia.services.costos_service import guardar_costo_extra, guardar_costo_manual, guardar_precio_compra_insumo
 from gastronomia.services.menu_service import (
     actualizar_estado_producto,
     guardar_categoria,
@@ -132,9 +132,13 @@ def cambiar_estado_plato(cliente_id: int, args: dict) -> dict:
     if 'precio' in data:
         data['precio'] = _monto(data['precio'])
     actualizar_estado_producto(cliente_id, plato.id_producto, data)
+    costos = [k for k in ('costo_extra', 'costo_manual') if k in args]
     if 'costo_extra' in args:
         guardar_costo_extra(cliente_id, plato.id_producto, _monto(args['costo_extra']))
-    return {'id_producto': plato.id_producto, 'nombre': plato.nombre, 'cambios': list(data) + (['costo_extra'] if 'costo_extra' in args else [])}
+    if 'costo_manual' in args:
+        manual = args['costo_manual']
+        guardar_costo_manual(cliente_id, plato.id_producto, None if manual in (None, '') else _monto(manual))
+    return {'id_producto': plato.id_producto, 'nombre': plato.nombre, 'cambios': list(data) + costos}
 
 
 def _categoria_insumos() -> Categoria:

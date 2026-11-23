@@ -55,8 +55,9 @@ TOOLS = [
         ['platos'],
     ),
     _tool(
-        'cambiar_estado_plato', 'Cambia precio, disponibilidad (agotado), visibilidad, publicacion en tienda o costo extra fijo (empaque, gas) de un plato.',
-        {'plato': _PLATO, 'precio': _NUM, 'disponible': _BOOL, 'visible': _BOOL, 'publicado_tienda': _BOOL, 'costo_extra': _NUM},
+        'cambiar_estado_plato', 'Cambia precio, disponibilidad (agotado), visibilidad, publicacion en tienda, costo extra fijo (empaque, gas; se suma a la receta) '
+        'o costo manual por unidad (el costo total del plato que informa el dueno; REEMPLAZA a receta + extra) de un plato.',
+        {'plato': _PLATO, 'precio': _NUM, 'disponible': _BOOL, 'visible': _BOOL, 'publicado_tienda': _BOOL, 'costo_extra': _NUM, 'costo_manual': _NUM},
         ['plato'],
     ),
     _tool(

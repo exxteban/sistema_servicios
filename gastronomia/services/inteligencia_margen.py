@@ -18,7 +18,9 @@ def productos_alto_volumen_bajo_margen(cliente_id: int, periodo: dict, limite: i
     if not ventas:
         return []
 
-    costos_unitarios = costos_unitarios_receta(cliente_id, [item['producto_id'] for item in ventas])
+    from gastronomia.services.costos_service import costo_total_por_plato  # evita import circular
+
+    costos_unitarios = costo_total_por_plato(cliente_id, [item['producto_id'] for item in ventas])
     promedio_unidades = sum(item['cantidad'] for item in ventas) / max(len(ventas), 1)
     umbral_volumen = max(3, promedio_unidades)
     candidatos = []

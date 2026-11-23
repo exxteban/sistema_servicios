@@ -56,6 +56,7 @@ PRODUCT_COLUMN_MIGRATIONS = (
     ('control_stock_venta', 'BOOLEAN NOT NULL DEFAULT 0'),
     ('stock_disponible', 'INTEGER'),
     ('costo_extra', 'NUMERIC(15, 2) NOT NULL DEFAULT 0'),
+    ('costo_manual', 'NUMERIC(15, 2)'),
 )
 
 OPTION_COLUMN_MIGRATIONS = (

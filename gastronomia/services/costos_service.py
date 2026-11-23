@@ -1,10 +1,14 @@
-"""Costo estimado por plato: insumos de receta (precio de compra) + costo extra fijo."""
+"""Costo estimado por plato: insumos de receta (precio de compra) + costo extra fijo.
+
+Si el plato tiene costo manual, ese valor reemplaza a receta + extra (ver costo_models).
+"""
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 
 from app import db
 from app.models.producto import Producto
+from gastronomia.costo_models import costo_unitario_plato
 from gastronomia.models import GastronomiaProducto
 from gastronomia.services.inteligencia_margen import costos_unitarios_receta
 from gastronomia.services.stock_service import _obtener_insumo, _obtener_producto_menu
@@ -51,16 +55,21 @@ def costo_total_por_plato(cliente_id: int, producto_ids: list[int]) -> dict[int,
     if not producto_ids:
         return {}
     costos = costos_unitarios_receta(cliente_id, producto_ids)
-    extras = dict(
-        db.session.query(GastronomiaProducto.id_producto, GastronomiaProducto.costo_extra)
-        .filter(
-            GastronomiaProducto.cliente_id == int(cliente_id),
-            GastronomiaProducto.id_producto.in_(producto_ids),
+    filas = {
+        int(pid): (extra, manual)
+        for pid, extra, manual in (
+            db.session.query(
+                GastronomiaProducto.id_producto, GastronomiaProducto.costo_extra, GastronomiaProducto.costo_manual,
+            )
+            .filter(
+                GastronomiaProducto.cliente_id == int(cliente_id),
+                GastronomiaProducto.id_producto.in_(producto_ids),
+            )
+            .all()
         )
-        .all()
-    )
+    }
     return {
-        int(pid): costos.get(int(pid), 0.0) + float(extras.get(int(pid)) or 0)
+        int(pid): costo_unitario_plato(costos.get(int(pid), 0.0), *filas.get(int(pid), (0, None)))
         for pid in producto_ids
     }
 
@@ -96,6 +105,15 @@ def guardar_costo_extra(cliente_id: int, producto_id: int, monto) -> dict:
     return costo_plato(cliente_id, producto.id_producto)
 
 
+def guardar_costo_manual(cliente_id: int, producto_id: int, monto) -> dict:
+    """Monto vacio o None quita el costo manual y vuelve al calculo por receta."""
+    producto = _obtener_producto_menu(cliente_id, producto_id)
+    vacio = monto is None or not str(monto).strip()
+    producto.costo_manual = None if vacio else _parse_monto(monto)
+    db.session.commit()
+    return costo_plato(cliente_id, producto.id_producto)
+
+
 def aplicar_costo_extra_categoria(cliente_id: int, producto_id: int, monto) -> int:
     """Copia el costo extra a todos los platos activos de la misma categoria."""
     producto = _obtener_producto_menu(cliente_id, producto_id)
@@ -118,7 +136,8 @@ def guardar_precio_compra_insumo(cliente_id: int, insumo_id: int, monto) -> Prod
 
 def _resumen_costo(producto: GastronomiaProducto, costo_insumos: float) -> dict:
     costo_extra = float(producto.costo_extra or 0)
-    costo_total = costo_insumos + costo_extra
+    costo_manual = producto.costo_manual
+    costo_total = costo_unitario_plato(costo_insumos, costo_extra, costo_manual)
     precio = float(producto.precio or 0)
     ganancia = precio - costo_total
     return {
@@ -127,6 +146,8 @@ def _resumen_costo(producto: GastronomiaProducto, costo_insumos: float) -> dict:
         'precio': precio,
         'costo_insumos': round(costo_insumos, 2),
         'costo_extra': round(costo_extra, 2),
+        'costo_manual': round(float(costo_manual), 2) if costo_manual is not None else None,
+        'usa_costo_manual': costo_manual is not None,
         'costo_total': round(costo_total, 2),
         'ganancia': round(ganancia, 2),
         'ganancia_pct': round(ganancia / precio * 100, 1) if precio > 0 else 0.0,
