@@ -1,9 +1,13 @@
 """Vistas HTML para configurar el menu gastronomico."""
-from flask import flash, redirect, render_template, url_for
+import re
+from datetime import date
+
+from flask import Response, current_app, flash, redirect, render_template, url_for
 from flask_login import current_user, login_required
 
 from gastronomia.routes.dashboard_routes import gastronomia_bp
 from gastronomia.services.access import cliente_id_actual_gastronomia, mensaje_contexto_gastronomia
+from gastronomia.services.menu_exportacion_service import exportar_menu_zip
 from gastronomia.services.menu_service import agrupar_por_categoria, listar_categorias, listar_productos
 from gastronomia.services.menu_plantillas_service import listar_plantillas
 from gastronomia.services.menu_combo_service import resumen_productos_para_combo
@@ -72,3 +76,23 @@ def menu_config():
             if menu_tv_data else ''
         ),
     )
+
+
+@gastronomia_bp.route('/menu/exportar')
+@login_required
+@requiere_permiso_gastronomia(PERMISO_MENU)
+def menu_exportar():
+    """Descarga el menu en un .zip para importarlo en el sistema nuevo."""
+    from app.models import Cliente
+
+    cliente_id = cliente_id_actual_gastronomia()
+    if not cliente_id:
+        flash(mensaje_contexto_gastronomia(), 'warning')
+        return redirect(url_for('main.dashboard'))
+    cliente = Cliente.query.get(int(cliente_id))
+    negocio = getattr(cliente, 'nombre', None)
+    contenido = exportar_menu_zip(cliente_id, current_app.static_folder, negocio)
+    slug = re.sub(r'[^a-z0-9]+', '-', (negocio or 'negocio').lower()).strip('-') or 'negocio'
+    nombre = f'menu_gastronomia_{slug}_{date.today():%Y%m%d}.zip'
+    return Response(contenido, mimetype='application/zip',
+                    headers={'Content-Disposition': f'attachment; filename="{nombre}"'})
