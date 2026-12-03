@@ -2,7 +2,7 @@
 import re
 from datetime import date
 
-from flask import Response, current_app, flash, redirect, render_template, url_for
+from flask import Response, abort, current_app, flash, redirect, render_template, url_for
 from flask_login import current_user, login_required
 
 from gastronomia.routes.dashboard_routes import gastronomia_bp
@@ -82,8 +82,15 @@ def menu_config():
 @login_required
 @requiere_permiso_gastronomia(PERMISO_MENU)
 def menu_exportar():
-    """Descarga el menu en un .zip para importarlo en el sistema nuevo."""
+    """Descarga el menu en un .zip para importarlo en el sistema nuevo.
+
+    Solo root: es una herramienta de la migracion, no del negocio. Para cualquier otro no existe.
+    """
     from app.models import Cliente
+    from app.services.ia_backoffice.security import es_usuario_root
+
+    if not es_usuario_root(current_user):
+        abort(404)
 
     cliente_id = cliente_id_actual_gastronomia()
     if not cliente_id:

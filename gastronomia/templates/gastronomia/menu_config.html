@@ -12,11 +12,13 @@
             <h1 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Menu</h1>
         </div>
         <a href="{{ url_for('gastronomia.sugerencias_config') }}" class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold dark:border-gray-700 dark:text-gray-200">✦ Sugerencias</a>
+        {% if es_usuario_root_actual %}
         <a href="{{ url_for('gastronomia.menu_exportar') }}" download
            title="Descarga categorias, productos, opciones e imagenes para importarlos en el sistema nuevo"
            class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
             <i class="fas fa-file-export"></i>Descargar menu para el sistema nuevo
         </a>
+        {% endif %}
         <a href="{{ url_for('gastronomia.dashboard') }}"
            class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
             <i class="fas fa-arrow-left"></i>Volver

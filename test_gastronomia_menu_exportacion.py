@@ -7,7 +7,8 @@ import zipfile
 from PIL import Image
 
 from app import create_app, db
-from app.models import Cliente, Usuario
+from app.models import Cliente, Configuracion, Usuario
+from app.services.ia_backoffice.settings import CLAVE_SYSTEM_ROOT_USER_ID
 from gastronomia.models import (
     GastronomiaCategoria,
     GastronomiaClienteConfig,
@@ -50,10 +51,30 @@ def _menu(cliente_id, nombre_producto, imagen_url=None):
     return producto.id_producto
 
 
+def _cliente_http(app, user_id):
+    client = app.test_client()
+    with client.session_transaction() as sesion:
+        sesion['_user_id'] = str(user_id)
+        sesion['_fresh'] = True
+    return client
+
+
+def test_solo_root_ve_y_descarga_el_menu():
+    app = create_app('testing')
+    _, admin_id = _restaurante(app, 'Lomiteria Dos', 'lomi_dos')
+    admin = _cliente_http(app, admin_id)
+    assert 'gastronomia/menu/exportar' not in admin.get('/gastronomia/menu').get_data(as_text=True)
+    assert admin.get('/gastronomia/menu/exportar').status_code == 404
+
+
 def test_descarga_el_menu_del_negocio_con_imagenes():
     app = create_app('testing')
     cliente_id, user_id = _restaurante(app, 'Lomiteria Uno', 'lomi_uno')
     otro_id, _ = _restaurante(app, 'Otro Resto', 'otro_resto')
+    with app.app_context():
+        # Este usuario es el root de la instalacion (es_usuario_root mira esta clave).
+        Configuracion.establecer(CLAVE_SYSTEM_ROOT_USER_ID, str(user_id))
+        db.session.commit()
     carpeta = os.path.join(app.static_folder, 'uploads', 'test_exportacion')
     os.makedirs(carpeta, exist_ok=True)
     ruta_imagen = os.path.join(carpeta, 'lomito.png')
@@ -63,10 +84,7 @@ def test_descarga_el_menu_del_negocio_con_imagenes():
             id_lomito = _menu(cliente_id, 'Lomito arabe', '/static/uploads/test_exportacion/lomito.png')
             _menu(otro_id, 'Pizza de otro negocio')
 
-        client = app.test_client()
-        with client.session_transaction() as sesion:
-            sesion['_user_id'] = str(user_id)
-            sesion['_fresh'] = True
+        client = _cliente_http(app, user_id)
 
         assert 'gastronomia/menu/exportar' in client.get('/gastronomia/menu').get_data(as_text=True)
         respuesta = client.get('/gastronomia/menu/exportar')
