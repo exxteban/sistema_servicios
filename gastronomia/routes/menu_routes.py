@@ -8,6 +8,7 @@ from flask_login import current_user, login_required
 from gastronomia.routes.dashboard_routes import gastronomia_bp
 from gastronomia.services.access import cliente_id_actual_gastronomia, mensaje_contexto_gastronomia
 from gastronomia.services.menu_exportacion_service import exportar_menu_zip
+from gastronomia.services.ventas_exportacion_service import exportar_ventas_zip
 from gastronomia.services.menu_service import agrupar_por_categoria, listar_categorias, listar_productos
 from gastronomia.services.menu_plantillas_service import listar_plantillas
 from gastronomia.services.menu_combo_service import resumen_productos_para_combo
@@ -78,28 +79,48 @@ def menu_config():
     )
 
 
-@gastronomia_bp.route('/menu/exportar')
-@login_required
-@requiere_permiso_gastronomia(PERMISO_MENU)
-def menu_exportar():
-    """Descarga el menu en un .zip para importarlo en el sistema nuevo.
-
-    Solo root: es una herramienta de la migracion, no del negocio. Para cualquier otro no existe.
-    """
+def _negocio_para_exportar():
+    """`(cliente_id, negocio)` del negocio actual. Solo root: es una herramienta de la migracion,
+    no del negocio; para cualquier otro no existe (404). Sin negocio en contexto, `(None, None)`."""
     from app.models import Cliente
     from app.services.ia_backoffice.security import es_usuario_root
 
     if not es_usuario_root(current_user):
         abort(404)
-
     cliente_id = cliente_id_actual_gastronomia()
+    if not cliente_id:
+        return None, None
+    cliente = Cliente.query.get(int(cliente_id))
+    return cliente_id, getattr(cliente, 'nombre', None)
+
+
+def _descarga_zip(contenido, prefijo, negocio):
+    slug = re.sub(r'[^a-z0-9]+', '-', (negocio or 'negocio').lower()).strip('-') or 'negocio'
+    nombre = f'{prefijo}_{slug}_{date.today():%Y%m%d}.zip'
+    return Response(contenido, mimetype='application/zip',
+                    headers={'Content-Disposition': f'attachment; filename="{nombre}"'})
+
+
+@gastronomia_bp.route('/menu/exportar')
+@login_required
+@requiere_permiso_gastronomia(PERMISO_MENU)
+def menu_exportar():
+    """Descarga el menu en un .zip para importarlo en el sistema nuevo."""
+    cliente_id, negocio = _negocio_para_exportar()
     if not cliente_id:
         flash(mensaje_contexto_gastronomia(), 'warning')
         return redirect(url_for('main.dashboard'))
-    cliente = Cliente.query.get(int(cliente_id))
-    negocio = getattr(cliente, 'nombre', None)
     contenido = exportar_menu_zip(cliente_id, current_app.static_folder, negocio)
-    slug = re.sub(r'[^a-z0-9]+', '-', (negocio or 'negocio').lower()).strip('-') or 'negocio'
-    nombre = f'menu_gastronomia_{slug}_{date.today():%Y%m%d}.zip'
-    return Response(contenido, mimetype='application/zip',
-                    headers={'Content-Disposition': f'attachment; filename="{nombre}"'})
+    return _descarga_zip(contenido, 'menu_gastronomia', negocio)
+
+
+@gastronomia_bp.route('/menu/exportar-ventas')
+@login_required
+@requiere_permiso_gastronomia(PERMISO_MENU)
+def ventas_exportar():
+    """Descarga los pedidos cobrados en un .zip: el sistema nuevo los guarda como historial de consulta."""
+    cliente_id, negocio = _negocio_para_exportar()
+    if not cliente_id:
+        flash(mensaje_contexto_gastronomia(), 'warning')
+        return redirect(url_for('main.dashboard'))
+    return _descarga_zip(exportar_ventas_zip(cliente_id, negocio), 'ventas_gastronomia', negocio)

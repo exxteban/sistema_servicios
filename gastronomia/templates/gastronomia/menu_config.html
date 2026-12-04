@@ -18,6 +18,11 @@
            class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
             <i class="fas fa-file-export"></i>Descargar menu para el sistema nuevo
         </a>
+        <a href="{{ url_for('gastronomia.ventas_exportar') }}" download
+           title="Descarga los pedidos cobrados para verlos como historial en el sistema nuevo (no entran a su caja)"
+           class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
+            <i class="fas fa-file-export"></i>Descargar ventas para el sistema nuevo
+        </a>
         {% endif %}
         <a href="{{ url_for('gastronomia.dashboard') }}"
            class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
